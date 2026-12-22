@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/kala-core", "apps/prakash", "apps/rekha", "apps/prastuti", "apps/lekh", "apps/naad"]
+members = ["crates/kala-core", "apps/prakash", "apps/rekha", "apps/prastuti", "apps/lekh", "apps/naad", "apps/chitra", "apps/chala", "apps/roop", "apps/sthapati", "apps/patra"]
 [workspace.package]
 version = "1.0.0"
 edition = "2021"

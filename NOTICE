@@ -4,3 +4,7 @@ Copyright 2026 Kanak Prabhakar. Licensed under the Apache License 2.0 (LICENSE-A
 The app ideas come from the open-source Crafting Apps by the ArtCraft team
 (https://github.com/storytold, MIT OR Apache-2.0). KalaSuite is an independent project;
 it is not made or endorsed by the ArtCraft team.
+
+Patra PDF shows pages with hayro (Apache-2.0 OR MIT) and builds files with lopdf (MIT).
+hayro includes the Foxit substitute fonts, Copyright 2014 PDFium Authors, and Adobe CMap resources,
+Copyright 1990-2023 Adobe; both are under the BSD-3-Clause licence.

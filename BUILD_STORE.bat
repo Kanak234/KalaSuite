@@ -8,7 +8,7 @@ set RUSTFLAGS=-C target-feature=+crt-static
 set CARGO_TARGET_DIR=%LOCALAPPDATA%\kala-store-target
 "%USERPROFILE%\.cargo\bin\cargo.exe" test --release >> "%LOG%" 2>&1 || (echo RESULT FAIL test>> "%LOG%" & exit /b 1)
 "%USERPROFILE%\.cargo\bin\cargo.exe" build --release >> "%LOG%" 2>&1 || (echo RESULT FAIL build>> "%LOG%" & exit /b 1)
-for %%A in (prakash rekha prastuti lekh naad) do call :pack %%A
+for %%A in (prakash rekha prastuti lekh naad chitra chala roop sthapati patra) do call :pack %%A
 echo RESULT DONE>> "%LOG%"
 exit /b 0
 :pack

@@ -1,6 +1,6 @@
 # KalaSuite
 
-Five small, offline creative apps for Windows, written in Rust. Each one has an AI assistant that does the work inside the app, using a model on your own computer.
+Ten small, offline creative apps for Windows, written in Rust. Each one has an AI assistant that does the work inside the app, using a model on your own computer.
 
 By [Kanak Prabhakar](https://kanakprabhakar.online).
 
@@ -13,6 +13,14 @@ By [Kanak Prabhakar](https://kanakprabhakar.online).
 | **Prastuti Slides** | Slides with a full-screen show | one HTML file |
 | **Lekh Writer** | Quiet Markdown writing with find and replace | MD, TXT, HTML |
 | **Naad Beats** | 16-step loops with tanpura, sitar and tabla style sounds | WAV |
+| **Chitra Canvas** | Painting with layers, on a blank page or a photo | PNG |
+| **Chala Flipbook** | Animation drawn frame by frame | GIF |
+| **Roop Layout** | A4 posters, notices and newsletters | print-ready HTML |
+| **Sthapati CAD** | 2D plans with grid snap and measurements | DXF |
+| **Patra PDF** | Join, split, reorder, turn and watermark PDF pages | PDF |
+
+![Chitra Canvas](docs/images/chitra.png)
+![Patra PDF](docs/images/patra.png)
 
 ## The AI assistant
 
@@ -45,7 +53,7 @@ impl AgentApp for MyApp {
 You need [Rust](https://rustup.rs).
 
 ```
-cargo run --release -p prakash    # or rekha, prastuti, lekh, naad
+cargo run --release -p prakash    # or any other folder name in apps/
 cargo test
 ```
 
@@ -55,6 +63,8 @@ cargo test
 
 - Sound playback in Naad Beats works on Windows only. WAV export works everywhere.
 - Hindi can be typed and exported, but some joined letters do not look right on screen, because the UI library does not shape them.
+- Watermarks in Patra PDF use English letters only. PDFs with a password must be unlocked first.
+- Patra PDF makes a new document from the pages, so bookmarks and fillable forms may not come along.
 - Small models make more mistakes. Keep the second agent on, and read the plan.
 
 ## Licence and credit
