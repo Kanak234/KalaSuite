@@ -1,0 +1,4 @@
+/target
+*.msix
+build_log.txt
+/test

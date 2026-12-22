@@ -1,0 +1,22 @@
+[workspace]
+resolver = "2"
+members = ["crates/kala-core", "apps/prakash", "apps/rekha", "apps/prastuti", "apps/lekh", "apps/naad"]
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+license = "Apache-2.0"
+authors = ["Kanak Prabhakar"]
+repository = "https://github.com/Kanak234/KalaSuite"
+[workspace.dependencies]
+eframe = "0.29"
+egui = "0.29"
+image = "0.25"
+rfd = "0.15"
+hound = "3.5"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ureq = { version = "2", features = ["json"] }
+kala-core = { path = "crates/kala-core" }
+[profile.release]
+lto = "thin"
+strip = true

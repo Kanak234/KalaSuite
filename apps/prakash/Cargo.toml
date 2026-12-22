@@ -1,0 +1,11 @@
+[package]
+name = "prakash"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+eframe.workspace = true
+egui.workspace = true
+image.workspace = true
+kala-core.workspace = true
