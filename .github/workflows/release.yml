@@ -75,13 +75,14 @@ jobs:
           Start-Process -Wait dist\KalaSuite-Windows-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR=C:\k'
           # This machine has no graphics card, so a software OpenGL (Mesa) stands in for the graphics driver, for the test only.
           Invoke-WebRequest https://github.com/pal1000/mesa-dist-win/releases/download/25.0.7/mesa3d-25.0.7-release-msvc.7z -OutFile m.7z
-          7z e m.7z -oC:\k x64\opengl32.dll x64\libgallium_wgl.dll x64\libglapi.dll -y | Out-Null
+          7z x m.7z -oC:\mesa -y | Out-Null; Copy-Item C:\mesa\x64\*.dll C:\k   # all of them: Mesa crashes if one is missing
+          $env:GALLIUM_DRIVER = 'llvmpipe'
           $bad = 0
           foreach ($l in Get-Content packaging\release\apps.tsv) {
             $id, $name, $null = $l.Split('|')
             $p = Start-Process "C:\k\$id.exe" -PassThru; Start-Sleep 8; $p.Refresh()
             $lnk = Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\KalaSuite\$name.lnk"
-            if (!$p.HasExited -and $lnk) { "OK   $name  window='$($p.MainWindowTitle)'"; Stop-Process $p } else { "FAIL $name exited=$($p.HasExited) code=$($p.ExitCode) shortcut=$lnk"; $bad = 1 }
+            if (!$p.HasExited -and $lnk -and $p.MainWindowTitle -eq $name) { "OK   $name  window='$($p.MainWindowTitle)'"; Stop-Process $p } else { "FAIL $name window='$($p.MainWindowTitle)' exited=$($p.HasExited) code=$($p.ExitCode) shortcut=$lnk"; $bad = 1 }
           }
           exit $bad
       - uses: actions/upload-artifact@v4
