@@ -1,0 +1,65 @@
+# Publishes tested files when one system is held up (for example no free Mac machine at GitHub).
+# RUN: "Run workflow" with the tag and the number of the Release run whose Windows and Linux jobs passed.
+# WHAT: 1. release: takes the tested Windows and Linux files from that run and creates the release.
+#       2. macos: builds the same tag on two kinds of Mac at once; the first to pass adds its .dmg.
+name: Publish
+on:
+  workflow_dispatch:
+    inputs:
+      tag: { description: "Tag, for example v1.0.0", required: true }
+      run: { description: "Number of the Release run", required: true }
+permissions:
+  contents: write
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  TAG: ${{ inputs.tag }}
+  RUN: ${{ inputs.run }}
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "refs/tags/${{ inputs.tag }}" }
+      - name: Take the tested files and create the release
+        run: |
+          # only files built from exactly this tag, by jobs that passed
+          [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" -q .head_sha)" = "$(git rev-parse HEAD)" ]
+          for j in windows linux; do
+            [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs" -q ".jobs[]|select(.name==\"$j\")|.conclusion")" = success ]
+            gh run download "$RUN" -n "$j" -D dist
+          done
+          (cd dist && sha256sum * | tee SHA256SUMS.txt)
+          { echo "> The macOS file is still being built and will be added here."; echo; cat packaging/release/NOTES.md; } > notes.md
+          gh release create "$TAG" dist/* --verify-tag --title "KalaSuite ${TAG#v}" --notes-file notes.md
+  macos:
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-15-intel, macos-14] }
+    runs-on: ${{ matrix.os }}
+    env: { MACOSX_DEPLOYMENT_TARGET: "11.0", CARGO_TERM_COLOR: never }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "refs/tags/${{ inputs.tag }}" }
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: cargo build --release --locked --target aarch64-apple-darwin --target x86_64-apple-darwin
+      - run: bash packaging/release/mac.sh
+      - name: Copy the apps out of the .dmg and open each one for 8 seconds
+        run: |
+          hdiutil attach -nobrowse -mountpoint /tmp/k dist/KalaSuite-macOS.dmg >/dev/null
+          cp -R /tmp/k/KalaSuite /tmp/apps; bad=0
+          while IFS='|' read -r id name _; do
+            "/tmp/apps/$name.app/Contents/MacOS/$id" >log 2>&1 & p=$!
+            sleep 8
+            if kill -0 $p 2>/dev/null; then echo "OK   $name"; kill $p; else echo "FAIL $name"; tail -5 log; bad=1; fi
+          done < packaging/release/apps.tsv
+          exit $bad
+      - name: Add the .dmg to the release
+        run: |
+          if gh release view "$TAG" --json assets -q '.assets[].name' | grep -qx KalaSuite-macOS.dmg; then echo "The other Mac was first."; exit 0; fi
+          gh release upload "$TAG" dist/KalaSuite-macOS.dmg
+          gh release download "$TAG" -p SHA256SUMS.txt
+          (cd dist && shasum -a 256 KalaSuite-macOS.dmg) >> SHA256SUMS.txt
+          gh release upload "$TAG" SHA256SUMS.txt --clobber
+          gh release edit "$TAG" --notes-file packaging/release/NOTES.md
