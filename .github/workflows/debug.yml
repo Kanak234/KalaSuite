@@ -1,0 +1,36 @@
+name: Windows debug
+on: { push: { branches: ["win-debug"] } }
+jobs:
+  w:
+    runs-on: windows-latest
+    env: { RUSTFLAGS: "-C target-feature=+crt-static" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --release --locked -p lekh -p naad
+      - shell: pwsh
+        run: |
+          $rel = Invoke-RestMethod https://api.github.com/repos/pal1000/mesa-dist-win/releases/latest -Headers @{Authorization="Bearer ${{ github.token }}"}
+          $new = ($rel.assets | ? name -match 'release-msvc.7z$')[0]; "latest mesa: $($new.name)"
+          Invoke-WebRequest $new.browser_download_url -OutFile new.7z
+          Invoke-WebRequest https://github.com/pal1000/mesa-dist-win/releases/download/25.0.7/mesa3d-25.0.7-release-msvc.7z -OutFile old.7z
+          7z l new.7z | Select-String 'x64\\' | % { $_.Line.Substring(50) }
+          function Try-App($label, $dir, $vars) {
+            foreach ($a in 'lekh','naad') {
+              Copy-Item target\release\$a.exe $dir
+              foreach ($k in $vars.Keys) { Set-Item env:$k $vars[$k] }
+              $p = Start-Process "$dir\$a.exe" -PassThru -WorkingDirectory $dir -RedirectStandardError "$dir\err.txt"; Start-Sleep 8; $p.Refresh()
+              "$label / $a : exited=$($p.HasExited) code=$($p.ExitCode) title='$($p.MainWindowTitle)'"; Get-Content "$dir\err.txt" | select -First 5
+              if (!$p.HasExited) { Stop-Process $p }
+              foreach ($k in $vars.Keys) { Remove-Item env:$k }
+            }
+          }
+          mkdir C:\a,C:\b,C:\c,C:\d | Out-Null
+          Try-App 'no mesa' C:\a @{}
+          7z x old.7z -oC:\old -y | Out-Null; Copy-Item C:\old\x64\*.dll C:\b
+          Try-App 'old mesa all dlls' C:\b @{}
+          Try-App 'old mesa llvmpipe' C:\b @{GALLIUM_DRIVER='llvmpipe'}
+          7z x new.7z -oC:\new -y | Out-Null; Copy-Item C:\new\x64\*.dll C:\c
+          Try-App 'new mesa all dlls' C:\c @{}
+          Try-App 'new mesa llvmpipe' C:\c @{GALLIUM_DRIVER='llvmpipe'}
+          Try-App 'new mesa softpipe' C:\c @{GALLIUM_DRIVER='softpipe'}
+          Get-WinEvent -FilterHashtable @{LogName='Application';Id=1000} -MaxEvents 12 -ErrorAction SilentlyContinue | % { ($_.Message -split "`n")[0..4] -join ' | ' }
