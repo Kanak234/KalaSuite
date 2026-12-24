@@ -1,4 +1,8 @@
-/target
 *.msix
-build_log.txt
+/target
 /test
+build_log.txt
+dist/
+icons/
+packaging/release/apps.gen.iss
+target/

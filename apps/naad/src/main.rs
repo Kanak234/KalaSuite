@@ -73,24 +73,49 @@ fn wav(samples: &[f32], times: usize) -> Result<Vec<u8>, String> {
     Ok(buf.into_inner())
 }
 
-/// Sound output through Windows itself (winmm.dll), so no audio library has to be shipped.
+/// Sound output without shipping an audio library: Windows plays through winmm.dll,
+/// macOS and Linux hand the WAV to the system player (afplay; paplay, pw-play or aplay).
+#[cfg(windows)]
 struct Player { data: Vec<u8> }
+#[cfg(windows)]
 impl Player {
-    #[cfg(windows)]
     fn call(p: *const u8, flags: u32) -> bool {
         #[link(name = "winmm")]
         extern "system" { fn PlaySoundW(name: *const u16, module: *const core::ffi::c_void, flags: u32) -> i32; }
         // SAFETY: `p` is null (stop) or points to a whole WAV owned by self.data; play() stops the old sound before it replaces that data.
         unsafe { PlaySoundW(p as *const u16, core::ptr::null(), flags) != 0 }
     }
-    #[cfg(not(windows))]
-    fn call(_p: *const u8, _flags: u32) -> bool { false }
+    fn new() -> Self { Self { data: vec![] } }
     fn stop(&mut self) { Self::call(core::ptr::null(), 0); self.data.clear(); }
     fn play(&mut self, data: Vec<u8>) -> bool {
         self.stop();
         self.data = data;
         // ASYNC 1 | NODEFAULT 2 | MEMORY 4 | LOOP 8
         Self::call(self.data.as_ptr(), 1 | 2 | 4 | 8)
+    }
+}
+
+/// WHY: PlaySoundW exists only on Windows, so elsewhere the loop used to be silent.
+/// FLOW: play() writes a private temp WAV -> a child player process plays it -> stop() ends the child
+/// and removes the file. The WAV holds the loop many times over, so it repeats without a gap.
+#[cfg(not(windows))]
+struct Player { child: Option<std::process::Child>, file: std::path::PathBuf }
+#[cfg(not(windows))]
+impl Player {
+    fn new() -> Self { Self { child: None, file: std::env::temp_dir().join(format!("naad-beats-{}.wav", std::process::id())) } }
+    fn stop(&mut self) {
+        if let Some(mut c) = self.child.take() { let _ = c.kill(); let _ = c.wait(); }
+        let _ = std::fs::remove_file(&self.file);
+    }
+    fn play(&mut self, data: Vec<u8>) -> bool {
+        self.stop();
+        if std::fs::write(&self.file, data).is_err() { return false; }
+        for tool in ["afplay", "paplay", "pw-play", "aplay"] {
+            let run = std::process::Command::new(tool).arg(&self.file)
+                .stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn();
+            if let Ok(c) = run { self.child = Some(c); return true; }
+        }
+        false
     }
 }
 impl Drop for Player { fn drop(&mut self) { self.stop(); } }
@@ -102,10 +127,11 @@ impl App {
         let t = |n: &str, sound, hz, gain, s: &str| Track { name: n.into(), sound, hz, gain, steps: steps(s) };
         let song = Song { bpm: 96.0, echo: 0.2, tracks: vec![t("Tanpura Sa", Sound::Drone, 130.8, 0.5, "x.......x......."), t("Sitar Sa", Sound::Pluck, 261.6, 0.5, "x..x..x...x....."), t("Sitar Ga", Sound::Pluck, 327.0, 0.45, "..x.....x....x.."), t("Sitar Pa", Sound::Pluck, 392.4, 0.45, ".....x......x..x"), t("Tabla low", Sound::Drum, 82.0, 0.9, "x..x..x.x..x..x."), t("Tabla high", Sound::Drum, 310.0, 0.45, ".x..x..x.x..x.xx"), t("Manjira", Sound::Click, 1000.0, 0.35, "x...x...x...x...")] };
         let samples = render(&song);
-        Self { song, samples, playing: None, dirty: false, player: Player { data: vec![] }, loops: 4, history: HistoryStack::new(60), before: None, lang: Lang::English, status: String::new(), ai: AiPanel::default() }
+        Self { song, samples, playing: None, dirty: false, player: Player::new(), loops: 4, history: HistoryStack::new(60), before: None, lang: Lang::English, status: String::new(), ai: AiPanel::default() }
     }
     fn start(&mut self) {
-        match wav(&self.samples, 1) {
+        // Windows repeats one loop by itself; other players stop at the end of the file, so they get a long one.
+        match wav(&self.samples, if cfg!(windows) { 1 } else { 200 }) {
             Ok(w) => {
                 let on = self.player.play(w);
                 self.playing = on.then(std::time::Instant::now);

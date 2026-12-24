@@ -28,7 +28,19 @@ pub fn tr<'a>(lang: Lang, en: &'a str, hg: &'a str, hi: &'a str) -> &'a str {
 /// render cleanly alongside the warm obsidian + saffron-gold studio theme.
 pub fn apply_kala_theme(ctx: &egui::Context) {
     let mut fonts = egui::FontDefinitions::default();
-    if let Ok(bytes) = std::fs::read(r"C:\Windows\Fonts\Nirmala.ttc") {
+    // WHY: every system keeps its Devanagari font in a different place, and a Mac or a fresh Linux may have none
+    // we can use. So the downloads ship Noto Sans Devanagari, and the Snap sets KALA_FONT to its own copy.
+    // FLOW: the first file that opens is added as a fallback font for Hindi letters.
+    const NOTO: &str = "NotoSansDevanagari-Regular.ttf";
+    let dir = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.to_path_buf())).unwrap_or_default();
+    let places = [
+        std::env::var("KALA_FONT").unwrap_or_default().into(),
+        std::path::PathBuf::from(r"C:\Windows\Fonts\Nirmala.ttc"),
+        dir.join(NOTO),                      // next to the program (Windows, Linux)
+        dir.join("../Resources").join(NOTO), // inside a macOS .app
+        std::path::Path::new("/usr/share/fonts/truetype/noto").join(NOTO),
+    ];
+    if let Some(bytes) = places.iter().find_map(|p| std::fs::read(p).ok()) {
         fonts.font_data.insert(
             "nirmala".to_owned(),
             egui::FontData::from_owned(bytes).into(),

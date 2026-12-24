@@ -8,3 +8,6 @@ it is not made or endorsed by the ArtCraft team.
 Patra PDF shows pages with hayro (Apache-2.0 OR MIT) and builds files with lopdf (MIT).
 hayro includes the Foxit substitute fonts, Copyright 2014 PDFium Authors, and Adobe CMap resources,
 Copyright 1990-2023 Adobe; both are under the BSD-3-Clause licence.
+
+The downloads include the Noto Sans Devanagari font, Copyright 2012 Google Inc., under the SIL Open Font License 1.1
+(packaging/fonts/NotoSans-copyright.txt).

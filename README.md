@@ -1,8 +1,16 @@
 # KalaSuite
 
-Ten small, offline creative apps for Windows, written in Rust. Each one has an AI assistant that does the work inside the app, using a model on your own computer.
+Ten small, offline creative apps for Windows, macOS and Linux, written in Rust. Each one has an AI assistant that does the work inside the app, using a model on your own computer.
 
 By [Kanak Prabhakar](https://kanakprabhakar.online).
+
+## Download all ten
+
+| Windows | macOS | Ubuntu, Debian, Mint | Fedora, Arch, others |
+|---|---|---|---|
+| [Setup.exe](https://github.com/Kanak234/KalaSuite/releases/latest/download/KalaSuite-Windows-Setup.exe) | [.dmg](https://github.com/Kanak234/KalaSuite/releases/latest/download/KalaSuite-macOS.dmg) | [.deb](https://github.com/Kanak234/KalaSuite/releases/latest/download/KalaSuite-Linux.deb) | [.tar.gz](https://github.com/Kanak234/KalaSuite/releases/latest/download/KalaSuite-Linux.tar.gz) |
+
+Windows and macOS show a warning the first time, because the files are not signed with a paid certificate. The [release page](https://github.com/Kanak234/KalaSuite/releases/latest) says what to press.
 
 ![Rekha Vector with the AI Assistant panel open](docs/images/rekha-ai.png)
 
@@ -61,7 +69,7 @@ cargo test
 
 ## Known limits
 
-- Sound playback in Naad Beats works on Windows only. WAV export works everywhere.
+- On Linux, Naad Beats needs one of `paplay`, `pw-play` or `aplay` to play sound.
 - Hindi can be typed and exported, but some joined letters do not look right on screen, because the UI library does not shape them.
 - Watermarks in Patra PDF use English letters only. PDFs with a password must be unlocked first.
 - Patra PDF makes a new document from the pages, so bookmarks and fillable forms may not come along.
